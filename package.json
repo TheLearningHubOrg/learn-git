@@ -1,0 +1,38 @@
+{
+  "name": "learn-git",
+  "version": "1.0.0",
+  "description": "Master Git & GitHub - Interactive CLI validator, DAG mechanics, branching strategies, and comprehensive guide",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manthanank/learn-git.git"
+  },
+  "keywords": [
+    "git",
+    "github",
+    "version-control",
+    "conventional-commits",
+    "git-flow",
+    "vcs"
+  ],
+  "author": "Manthan Ankolekar",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/manthanank/learn-git/issues"
+  },
+  "homepage": "https://github.com/manthanank/learn-git#readme",
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
