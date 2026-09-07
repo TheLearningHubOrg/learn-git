@@ -1183,3 +1183,187 @@ If this curriculum or project helped you master Git, please consider supporting 
 ⭐ **Star this repository** if you found it valuable!
 
 </div>
+
+
+
+### Complete Git Power-User Recipes & Production Code Examples
+
+#### 1. Interactive Rebase (`git rebase -i`): Cleaning Up History Like a Senior Engineer
+Interactive rebase rewrites local branch history before opening a pull request.
+
+```bash
+# Start interactive rebase for the last 4 commits
+git rebase -i HEAD~4
+```
+
+An editor opens with commands:
+```text
+pick e4a1b2c feat(auth): add login endpoint
+squash a1b2c3d fix(auth): fix typo in token expiration
+squash f3e2d1c test(auth): add unit tests for JWT validator
+reword 9d8c7b6 docs(auth): document authorization header format
+
+# Commands:
+# p, pick = use commit
+# r, reword = use commit, but edit the commit message
+# e, edit = use commit, but stop for amending
+# s, squash = meld into previous commit
+# f, fixup = like "squash", but discard this commit's log message
+# d, drop = remove commit
+```
+
+**Step-by-Step Scenario: Splitting a single large commit into two:**
+```bash
+# 1. Mark the target commit with 'edit' (e) during git rebase -i
+# 2. When Git pauses at the commit, unstage all files while preserving work in working tree:
+git reset HEAD~1
+
+# 3. Stage and commit the first logical chunk:
+git add src/api/auth.ts
+git commit -m "feat(auth): implement authentication core logic"
+
+# 4. Stage and commit the second logical chunk:
+git add src/api/auth.test.ts
+git commit -m "test(auth): add unit test coverage for auth endpoints"
+
+# 5. Continue the rebase:
+git rebase --continue
+```
+
+---
+
+#### 2. Production Git Hooks: Zero-Dependency Automated Quality Gates
+Git hooks live in `.git/hooks/` and execute at critical points in the VCS lifecycle.
+
+**`pre-commit` Hook (Prevent Secret Leaks & Lint):**
+```bash
+#!/bin/sh
+# .git/hooks/pre-commit
+
+echo "[pre-commit] Scanning for potential secrets..."
+
+# Check for accidental AWS keys, GitHub tokens, or private RSA keys
+if git diff --cached | grep -E "AKIA[0-9A-Z]{16}|ghp_[0-9a-zA-Z]{36}|-----BEGIN RSA PRIVATE KEY-----" > /dev/null; then
+  echo "[0;31m[ERROR] Detected high-entropy secret token or private key in staged files![0m"
+  echo "Commit aborted to prevent credential leak."
+  exit 1
+fi
+
+echo "[pre-commit] Running typecheck and linter..."
+npm run typecheck && npm run lint
+if [ $? -ne 0 ]; then
+  echo "[0;31m[ERROR] Type check or linting failed. Fix issues before committing.[0m"
+  exit 1
+fi
+
+echo "[pre-commit] Checks passed successfully."
+exit 0
+```
+
+**`commit-msg` Hook (Enforce Conventional Commits):**
+```bash
+#!/bin/sh
+# .git/hooks/commit-msg
+
+COMMIT_MSG_FILE=$1
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+PATTERN="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9_-]+\))?: .{1,80}"
+
+if ! echo "$COMMIT_MSG" | grep -Eq "$PATTERN"; then
+  echo "[0;31m[ERROR] Invalid commit message format![0m"
+  echo "Format must follow Conventional Commits:"
+  echo "  <type>(<optional scope>): <subject>"
+  echo "Example:"
+  echo "  feat(auth): implement oauth2 refresh token rotation"
+  exit 1
+fi
+```
+
+---
+
+#### 3. Git Worktrees: Working on Multiple Branches Without Context-Switching
+Instead of `git stash` and switching branches in the same folder, Git Worktrees allow checking out multiple branches into separate sibling directories simultaneously.
+
+```bash
+# View active worktrees
+git worktree list
+
+# Create a new worktree in a separate directory linked to an urgent hotfix branch
+git worktree add ../hotfix-payment-gateway main -b hotfix/payment-timeout
+
+# Now you have two independent directories open side-by-side in your IDE:
+# Directory 1: /projects/learn-git (on feature/long-running-work)
+# Directory 2: /projects/hotfix-payment-gateway (on hotfix/payment-timeout)
+
+# Inside the hotfix folder, make and push your fix:
+cd ../hotfix-payment-gateway
+git commit -am "fix(payment): increase gateway read timeout to 15s"
+git push origin hotfix/payment-timeout
+
+# Once merged, cleanly delete the worktree without touching main repository history:
+cd ../learn-git
+git worktree remove ../hotfix-payment-gateway
+```
+
+---
+
+#### 4. Git Bisect: Automated Binary Search Bug Isolation
+Automatically find the exact commit that introduced a regression using an executable script.
+
+```bash
+# 1. Start bisect
+git bisect start
+
+# 2. Tell git that the current commit is broken
+git bisect bad
+
+# 3. Tell git a known good commit from 2 weeks ago
+git bisect good v2.1.0
+
+# 4. Automate testing across all intermediate commits:
+# Git checks out intermediate commits automatically and runs the command.
+# If command returns 0 -> good. If command returns 1 -> bad.
+git bisect run npm test
+
+# Output will print:
+# e4d98a21f7 is the first bad commit
+# Author: Alex <alex@example.com>
+# Date: Tue Jun 10 14:22:10 2025
+#     perf(cache): change eviction policy to LFU
+
+# 5. Reset back to original branch state:
+git bisect reset
+```
+
+---
+
+#### 5. Disaster Recovery: Recovering "Permanently" Deleted Branches & Commits
+Git almost never deletes committed data immediately. Dangling commits remain in the object database for up to 30 days.
+
+```bash
+# Disaster Scenario: You accidentally ran git branch -D feature-important
+# 1. Inspect the reflog:
+git reflog
+
+# Output:
+# 7c9a12b HEAD@{0}: checkout: moving from feature-important to main
+# 3b4c5d6 HEAD@{1}: commit: complete complex stripe webhook integration
+
+# 2. Re-create the deleted branch instantly from the commit hash:
+git branch feature-important 3b4c5d6
+
+# Disaster Scenario: You ran git reset --hard HEAD~10 and lost 10 commits
+# 1. Find the commit before the reset in HEAD reflog:
+git reflog show HEAD
+
+# 2. Point your current branch back to the exact commit:
+git reset --hard HEAD@{1}
+
+# Disaster Scenario: Stashed code was dropped by accident (git stash drop)
+# 1. Search for orphaned stash commits with git fsck:
+git fsck --unreachable | grep commit | cut -d ' ' -f 3 | xargs git log --merges --no-walk --grep="WIP on"
+
+# 2. Restore the dropped stash commit:
+git stash apply <commit-hash-from-fsck>
+```
