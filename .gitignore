@@ -34,3 +34,12 @@ Thumbs.db
 !.vscode/launch.json
 !.vscode/extensions.json
 !.vscode/mcp.json
+
+# Docs-only guide: link-check cache and example scratch output
+.lycheecache
+examples/out/
+examples/**/tmp/
+
+# Env files (never commit secrets)
+.env.*
+!.env.example
