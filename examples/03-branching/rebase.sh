@@ -32,7 +32,8 @@ commit_file s1.txt "s1" "feat: s1 builds on f2"
 git switch -q main
 git rebase -q --onto main feature sub-feature
 assert_eq "$(git rev-parse main)" "$(git rev-parse sub-feature~1)" "--onto transplanted s1 straight onto main"
-assert_eq "false" "$(git ls-tree -r --name-only sub-feature | grep -qx f1.txt && echo true || echo false)" "f1 and f2 were left behind"
+sub_tree="$(git ls-tree -r --name-only sub-feature)"
+assert_eq "false" "$(grep -qx f1.txt <<< "$sub_tree" && echo true || echo false)" "f1 and f2 were left behind"
 
 # Rewriting a branch someone else already has: their copy stops being an ancestor.
 git clone -q . ../teammate
