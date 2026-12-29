@@ -46,6 +46,7 @@ jobs:
             --include-fragments
             --accept 200,206,429
             --exclude '^https://github\.com/TheLearningHubOrg/learn-git/compare/'
+            --exclude '^https://www\.linkedin\.com/'
             --exclude-path node_modules
             './**/*.md'
           fail: true
